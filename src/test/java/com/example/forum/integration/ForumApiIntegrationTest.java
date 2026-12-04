@@ -40,7 +40,14 @@ import java.util.Map;
 /**
  * API integration tests for the forum application using MockMvc.
  */
-@SpringBootTest
+@SpringBootTest(properties = {
+    // Pin the in-memory test DB so SPRING_DATASOURCE_* env vars cannot redirect tests
+    "spring.datasource.url=jdbc:h2:mem:fapit;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE",
+    "spring.datasource.driver-class-name=org.h2.Driver",
+    "spring.datasource.username=sa",
+    "spring.datasource.password=password",
+    "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect"
+})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional

@@ -125,7 +125,8 @@ docker-compose down -v
    kubectl apply -f k8s/configmap.yml
 
    # Create secrets
-   # For production, replace the placeholder values in secret.yml first
+   # Copy the template, fill in real values (secret.yml is gitignored), then apply
+   cp k8s/secret.example.yml k8s/secret.yml
    kubectl apply -f k8s/secret.yml
    ```
 
@@ -170,7 +171,7 @@ mysql -u root -p
 
 # Create the database and user
 CREATE DATABASE forumdb CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'forumuser'@'%' IDENTIFIED BY 'forumpass';
+CREATE USER 'forumuser'@'%' IDENTIFIED BY '<db-password>';
 GRANT ALL PRIVILEGES ON forumdb.* TO 'forumuser'@'%';
 FLUSH PRIVILEGES;
 ```
@@ -199,7 +200,7 @@ To migrate data from H2 to MySQL:
    spring.datasource.url=jdbc:mysql://localhost:3306/forumdb?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
    spring.datasource.driverClassName=com.mysql.cj.jdbc.Driver
    spring.datasource.username=forumuser
-   spring.datasource.password=forumpass
+   spring.datasource.password=${SPRING_DATASOURCE_PASSWORD}
    spring.jpa.database-platform=org.hibernate.dialect.MySQL8Dialect
    spring.jpa.hibernate.ddl-auto=update
    ```
@@ -217,20 +218,20 @@ To migrate data from H2 to MySQL:
 
 ```bash
 # In Docker Compose environment
-docker exec forum-mysql mysqldump -u forumuser -pforumpass forumdb > backup.sql
+docker exec forum-mysql mysqldump -u forumuser -p"$DB_PASSWORD" forumdb > backup.sql
 
 # In Kubernetes
-kubectl exec [mysql-pod-name] -- mysqldump -u forumuser -pforumpass forumdb > backup.sql
+kubectl exec [mysql-pod-name] -- mysqldump -u forumuser -p"$DB_PASSWORD" forumdb > backup.sql
 ```
 
 #### Restoring MySQL Database
 
 ```bash
 # In Docker Compose environment
-cat backup.sql | docker exec -i forum-mysql mysql -u forumuser -pforumpass forumdb
+cat backup.sql | docker exec -i forum-mysql mysql -u forumuser -p"$DB_PASSWORD" forumdb
 
 # In Kubernetes
-cat backup.sql | kubectl exec -i [mysql-pod-name] -- mysql -u forumuser -pforumpass forumdb
+cat backup.sql | kubectl exec -i [mysql-pod-name] -- mysql -u forumuser -p"$DB_PASSWORD" forumdb
 ```
 
 ## Configuration Reference

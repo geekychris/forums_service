@@ -12,6 +12,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Arrays;
 import java.util.Collection;
@@ -25,18 +26,28 @@ import java.util.stream.Collectors;
 @Slf4j
 public class JwtTokenProvider {
 
-    @Value("${app.jwt.secret:default-secret-key-that-is-long-enough-for-security}")
+    @Value("${app.jwt.secret}")
     private String jwtSecret;
 
     @Value("${app.jwt.expiration-ms:86400000}") // Default: 24 hours
     private long jwtExpirationMs;
 
+    private static final int MIN_SECRET_BYTES = 32;
+
     private Key key;
 
     @PostConstruct
     public void init() {
-        // Use a secure key for signing
-        this.key = Keys.hmacShaKeyFor(jwtSecret.getBytes());
+        // Refuse to start without a sufficiently long secret. Never log the value.
+        if (jwtSecret == null || jwtSecret.isBlank()) {
+            throw new IllegalStateException("app.jwt.secret (JWT_SECRET) must be set");
+        }
+        byte[] bytes = jwtSecret.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException(
+                    "app.jwt.secret (JWT_SECRET) must be at least " + MIN_SECRET_BYTES + " bytes long");
+        }
+        this.key = Keys.hmacShaKeyFor(bytes);
     }
 
     /**

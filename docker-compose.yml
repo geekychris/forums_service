@@ -9,8 +9,9 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=docker
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/forumdb?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      - SPRING_DATASOURCE_USERNAME=forumuser
-      - SPRING_DATASOURCE_PASSWORD=forumpass
+      - SPRING_DATASOURCE_USERNAME=${DB_USERNAME:?set DB_USERNAME in .env}
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:?set DB_PASSWORD in .env}
+      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env}
       - SPRING_JPA_HIBERNATE_DDL_AUTO=update
       - SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT=org.hibernate.dialect.MySQL8Dialect
       - SPRING_JPA_SHOW_SQL=true
@@ -24,10 +25,10 @@ services:
     ports:
       - "3306:3306"
     environment:
-      - MYSQL_ROOT_PASSWORD=rootpassword
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
       - MYSQL_DATABASE=forumdb
-      - MYSQL_USER=forumuser
-      - MYSQL_PASSWORD=forumpass
+      - MYSQL_USER=${DB_USERNAME:?set DB_USERNAME in .env}
+      - MYSQL_PASSWORD=${DB_PASSWORD:?set DB_PASSWORD in .env}
     volumes:
       - mysql-data:/var/lib/mysql
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci

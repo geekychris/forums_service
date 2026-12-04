@@ -615,3 +615,6 @@ Choose file system storage for:
 This project is licensed under the MIT License - see the LICENSE file for details.
 
 •  GraphiQL interface: http://localhost:8080/graphiql
+## Required secrets
+
+The app reads `JWT_SECRET` (at least 32 bytes) and `SPRING_DATASOURCE_PASSWORD` from the environment and refuses to start without a valid JWT secret. There are no defaults. For docker-compose, copy `.env.example` to `.env` (gitignored) and fill it in; for Kubernetes, copy `k8s/secret.example.yml` to `k8s/secret.yml` (gitignored).

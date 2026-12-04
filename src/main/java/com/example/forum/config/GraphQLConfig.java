@@ -10,7 +10,7 @@ import org.springframework.graphql.execution.RuntimeWiringConfigurer;
  * Configuration for GraphQL scalar types and other GraphQL-related settings.
  */
 @Configuration
-public class GraphQlConfig {
+public class GraphQLConfig {
 
     /**
      * Register the DateTime scalar type.

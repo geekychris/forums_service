@@ -204,7 +204,7 @@ public class ForumApiIntegrationTest {
                 .content(objectMapper.writeValueAsString(createSubforumRequest)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name", is("Test API Subforum")))
-                .andExpect(jsonPath("$.parentForumId", is(forumId)));
+                .andExpect(jsonPath("$.parentForumId", is(forumId.intValue())));
         // Delete forum - this should fail because it has subforums
         mockMvc.perform(delete("/api/forums/{id}", forumId)
                 .header("Authorization", "Bearer " + adminToken))
@@ -266,6 +266,7 @@ public class ForumApiIntegrationTest {
                 .accessLevel(AccessLevel.READ)
                 .build();
         mockMvc.perform(post("/api/forums/{id}/access", forumId)
+                .header("Authorization", "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(accessRequest)))
                 .andExpect(status().isOk());
@@ -289,10 +290,14 @@ public class ForumApiIntegrationTest {
                 .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk());
 
-        // Verify reader can't access forum again
+        // Forum metadata stays visible to authenticated users (see the initial check above);
+        // revocation shows up in the access flags the API reports for the caller.
         mockMvc.perform(get("/api/forums/{id}", forumId)
                 .header("Authorization", "Bearer " + readerToken))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canRead", is(false)))
+                .andExpect(jsonPath("$.canWrite", is(false)))
+                .andExpect(jsonPath("$.canAdmin", is(false)));
     }
 
     /**
@@ -323,6 +328,7 @@ public class ForumApiIntegrationTest {
                 .accessLevel(AccessLevel.WRITE)
                 .build();
         mockMvc.perform(post("/api/forums/{id}/access", forumId)
+                .header("Authorization", "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(accessRequest)))
                 .andExpect(status().isOk());
@@ -364,7 +370,7 @@ public class ForumApiIntegrationTest {
         mockMvc.perform(get("/api/posts/by-forum/{forumId}", forumId)
                 .header("Authorization", "Bearer " + userToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id", is(postId)));
+                .andExpect(jsonPath("$[0].id", is(postId.intValue())));
 
         // Delete post
         mockMvc.perform(delete("/api/posts/{id}", postId)
@@ -451,7 +457,7 @@ public class ForumApiIntegrationTest {
                 .content(objectMapper.writeValueAsString(createReplyRequest)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.content", is("This is a reply to the comment")))
-                .andExpect(jsonPath("$.parentCommentId", is(commentId)))
+                .andExpect(jsonPath("$.parentCommentId", is(commentId.intValue())))
                 .andReturn();
         Long replyId = extractLongId(createReplyResult.getResponse().getContentAsString(), "$.id");
 
@@ -459,13 +465,13 @@ public class ForumApiIntegrationTest {
         mockMvc.perform(get("/api/comments/by-post/{postId}", postId)
                 .header("Authorization", "Bearer " + userToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id", is(commentId)));
+                .andExpect(jsonPath("$[0].id", is(commentId.intValue())));
 
         // Get replies by comment
         mockMvc.perform(get("/api/comments/{commentId}/replies", commentId)
                 .header("Authorization", "Bearer " + userToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id", is(replyId)));
+                .andExpect(jsonPath("$[0].id", is(replyId.intValue())));
         // Update comment
         Map<String, Object> updateCommentRequest = Map.of(
                 "content", "This is an updated comment"
@@ -532,6 +538,7 @@ public class ForumApiIntegrationTest {
                 .accessLevel(AccessLevel.WRITE)
                 .build();
         mockMvc.perform(post("/api/forums/{id}/access", forumId)
+                .header("Authorization", "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(accessRequest)))
                 .andExpect(status().isOk());
@@ -585,7 +592,7 @@ public class ForumApiIntegrationTest {
         mockMvc.perform(get("/api/posts/{id}/content", postId)
                 .header("Authorization", "Bearer " + userToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id", is(postContentId)));
+                .andExpect(jsonPath("$[0].id", is(postContentId.intValue())));
 
         // Upload content to comment
         MockMultipartFile docFile = new MockMultipartFile(
@@ -612,7 +619,7 @@ public class ForumApiIntegrationTest {
         mockMvc.perform(get("/api/comments/{id}/content", commentId)
                 .header("Authorization", "Bearer " + userToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id", is(commentContentId)));
+                .andExpect(jsonPath("$[0].id", is(commentContentId.intValue())));
 
         // Test content type validation - upload invalid file type
         MockMultipartFile invalidFile = new MockMultipartFile(

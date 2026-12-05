@@ -197,9 +197,12 @@ public class PostServiceImpl implements PostService {
         // Search for posts
         Page<Post> posts = postRepository.searchByTitleOrContent(searchTerm, pageable);
 
-        // Filter posts to only include those in forums the user has access to
-        // TODO: Implement forum access filtering logic
-        return posts;
+        // Only return posts from forums the user can read; otherwise search leaks private forum content
+        List<Post> visible = posts.getContent().stream()
+                .filter(post -> userId != null
+                        && forumService.hasForumAccess(post.getForum().getId(), userId, AccessLevel.READ))
+                .collect(java.util.stream.Collectors.toList());
+        return new org.springframework.data.domain.PageImpl<>(visible, pageable, visible.size());
     }
 
     @Override
@@ -235,6 +238,8 @@ public class PostServiceImpl implements PostService {
         if (file.isEmpty()) {
             throw new BadRequestException("File cannot be empty");
         }
+
+        com.example.forum.util.UploadValidator.validateFilename(file.getOriginalFilename());
 
         try {
             // Generate a unique filename

@@ -490,7 +490,7 @@ public class PostServiceTest {
         String searchTerm = "test";
         Long userId = 1L;
         Pageable pageable = Pageable.unpaged();
-        List<Post> posts = Arrays.asList(testPost, Post.builder().id(2L).build());
+        List<Post> posts = Arrays.asList(testPost, Post.builder().id(2L).forum(testForum).build());
         Page<Post> page = new PageImpl<>(posts);
 
         when(postRepository.searchByTitleOrContent(searchTerm, pageable)).thenReturn(page);
@@ -501,6 +501,24 @@ public class PostServiceTest {
 
         // Assert
         assertEquals(2, result.getContent().size());
+    }
+
+    @Test
+    void testSearchPosts_FiltersPostsInForumsWithoutReadAccess() {
+        Long userId = 1L;
+        Pageable pageable = Pageable.unpaged();
+        Forum privateForum = Forum.builder().id(77L).name("Private").build();
+        Post privatePost = Post.builder().id(5L).forum(privateForum).build();
+        Page<Post> page = new PageImpl<>(Arrays.asList(testPost, privatePost));
+
+        when(postRepository.searchByTitleOrContent("secret", pageable)).thenReturn(page);
+        when(forumService.hasForumAccess(testForum.getId(), userId, AccessLevel.READ)).thenReturn(true);
+        when(forumService.hasForumAccess(77L, userId, AccessLevel.READ)).thenReturn(false);
+
+        Page<Post> result = postService.searchPosts("secret", userId, pageable);
+
+        assertEquals(1, result.getContent().size());
+        assertEquals(testPost.getId(), result.getContent().get(0).getId());
     }
 
     @Test

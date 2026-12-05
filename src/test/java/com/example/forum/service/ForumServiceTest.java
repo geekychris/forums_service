@@ -104,6 +104,28 @@ public class ForumServiceTest {
                 .grantedAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
                 .build();
+
+        // Defaults for the lookups hasForumAccess/getForumById perform; individual tests override as needed
+        when(userService.getUserById(anyLong())).thenReturn(testUser);
+        when(forumRepository.findById(1L)).thenReturn(Optional.of(testForum));
+        when(forumRepository.findById(2L)).thenReturn(Optional.of(testParentForum));
+        when(forumRepository.findById(3L)).thenReturn(Optional.of(testSubForum));
+        when(forumRepository.existsById(anyLong())).thenReturn(true);
+    }
+
+    /**
+     * ForumServiceImpl.hasForumAccess resolves permissions through
+     * ForumAccessRepository.findByUserIdAndForumId (the old hasAccessLevel query is no longer used),
+     * so stub that lookup to grant or deny ADMIN access.
+     */
+    private void stubAdminAccess(Long userId, Long forumId, boolean isAdmin) {
+        if (isAdmin) {
+            ForumAccess admin = ForumAccess.builder().id(99L).user(testUser).forum(testForum)
+                    .accessLevel(AccessLevel.ADMIN).build();
+            when(forumAccessRepository.findByUserIdAndForumId(userId, forumId)).thenReturn(Optional.of(admin));
+        } else {
+            when(forumAccessRepository.findByUserIdAndForumId(userId, forumId)).thenReturn(Optional.empty());
+        }
     }
 
     //
@@ -183,7 +205,7 @@ public class ForumServiceTest {
 
         when(userService.getUserById(userId)).thenReturn(testUser);
         when(forumRepository.findById(parentId)).thenReturn(Optional.of(testParentForum));
-        when(forumAccessRepository.hasAccessLevel(userId, parentId, AccessLevel.ADMIN)).thenReturn(true);
+        stubAdminAccess(userId, parentId, true);
         when(forumRepository.findByParentForumId(parentId)).thenReturn(new ArrayList<>());
         when(forumRepository.save(any(Forum.class))).thenAnswer(invocation -> {
             Forum savedForum = invocation.getArgument(0);
@@ -215,7 +237,7 @@ public class ForumServiceTest {
 
         when(userService.getUserById(userId)).thenReturn(testUser);
         when(forumRepository.findById(parentId)).thenReturn(Optional.of(testParentForum));
-        when(forumAccessRepository.hasAccessLevel(userId, parentId, AccessLevel.ADMIN)).thenReturn(false);
+        stubAdminAccess(userId, parentId, false);
 
         // Act & Assert
         assertThrows(AccessDeniedException.class, () -> {
@@ -235,7 +257,7 @@ public class ForumServiceTest {
 
         when(userService.getUserById(userId)).thenReturn(testUser);
         when(forumRepository.findById(parentId)).thenReturn(Optional.of(testParentForum));
-        when(forumAccessRepository.hasAccessLevel(userId, parentId, AccessLevel.ADMIN)).thenReturn(true);
+        stubAdminAccess(userId, parentId, true);
         when(forumRepository.findByParentForumId(parentId)).thenReturn(Collections.singletonList(existingSubforum));
 
         // Act & Assert
@@ -331,7 +353,7 @@ public class ForumServiceTest {
         Long userId = 1L;
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testForum));
-        when(forumAccessRepository.hasAccessLevel(userId, forumId, AccessLevel.ADMIN)).thenReturn(true);
+        stubAdminAccess(userId, forumId, true);
         when(forumRepository.findByNameIgnoreCase(newName)).thenReturn(Optional.empty());
         when(forumRepository.save(any(Forum.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -354,7 +376,7 @@ public class ForumServiceTest {
         Long userId = 1L;
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testForum));
-        when(forumAccessRepository.hasAccessLevel(userId, forumId, AccessLevel.ADMIN)).thenReturn(false);
+        stubAdminAccess(userId, forumId, false);
 
         // Act & Assert
         assertThrows(AccessDeniedException.class, () -> {
@@ -373,7 +395,7 @@ public class ForumServiceTest {
         Forum existingForum = Forum.builder().id(3L).name(newName).build();
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testForum));
-        when(forumAccessRepository.hasAccessLevel(userId, forumId, AccessLevel.ADMIN)).thenReturn(true);
+        stubAdminAccess(userId, forumId, true);
         when(forumRepository.findByNameIgnoreCase(newName)).thenReturn(Optional.of(existingForum));
 
         // Act & Assert
@@ -394,7 +416,7 @@ public class ForumServiceTest {
         Long userId = 1L;
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testForum));
-        when(forumAccessRepository.hasAccessLevel(userId, forumId, AccessLevel.ADMIN)).thenReturn(true);
+        stubAdminAccess(userId, forumId, true);
         when(forumRepository.hasSubForums(forumId)).thenReturn(false);
         doNothing().when(forumAccessRepository).deleteByForumId(forumId);
         doNothing().when(forumRepository).delete(testForum);
@@ -414,7 +436,7 @@ public class ForumServiceTest {
         Long userId = 1L;
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testForum));
-        when(forumAccessRepository.hasAccessLevel(userId, forumId, AccessLevel.ADMIN)).thenReturn(false);
+        stubAdminAccess(userId, forumId, false);
 
         // Act & Assert
         assertThrows(AccessDeniedException.class, () -> {
@@ -430,7 +452,7 @@ public class ForumServiceTest {
         Long userId = 1L;
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testForum));
-        when(forumAccessRepository.hasAccessLevel(userId, forumId, AccessLevel.ADMIN)).thenReturn(true);
+        stubAdminAccess(userId, forumId, true);
         when(forumRepository.hasSubForums(forumId)).thenReturn(true);
 
         // Act & Assert
@@ -452,7 +474,7 @@ public class ForumServiceTest {
         testSubForum.setParentForum(testParentForum);
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testSubForum));
-        when(forumAccessRepository.hasAccessLevel(userId, forumId, AccessLevel.ADMIN)).thenReturn(true);
+        stubAdminAccess(userId, forumId, true);
         when(forumRepository.findByNameIgnoreCase(testSubForum.getName())).thenReturn(Optional.empty());
         when(forumRepository.save(any(Forum.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -474,8 +496,8 @@ public class ForumServiceTest {
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testForum));
         when(forumRepository.findById(newParentId)).thenReturn(Optional.of(testParentForum));
-        when(forumAccessRepository.hasAccessLevel(userId, forumId, AccessLevel.ADMIN)).thenReturn(true);
-        when(forumAccessRepository.hasAccessLevel(userId, newParentId, AccessLevel.ADMIN)).thenReturn(true);
+        stubAdminAccess(userId, forumId, true);
+        stubAdminAccess(userId, newParentId, true);
         when(forumRepository.findByParentForumId(newParentId)).thenReturn(new ArrayList<>());
         when(forumRepository.save(any(Forum.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -497,8 +519,8 @@ public class ForumServiceTest {
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testForum));
         when(forumRepository.findById(newParentId)).thenReturn(Optional.of(testParentForum));
-        when(forumAccessRepository.hasAccessLevel(userId, forumId, AccessLevel.ADMIN)).thenReturn(true);
-        when(forumAccessRepository.hasAccessLevel(userId, newParentId, AccessLevel.ADMIN)).thenReturn(false);
+        stubAdminAccess(userId, forumId, true);
+        stubAdminAccess(userId, newParentId, false);
 
         // Act & Assert
         assertThrows(AccessDeniedException.class, () -> {
@@ -554,7 +576,7 @@ public class ForumServiceTest {
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testForum));
         when(userService.getUserById(userId)).thenReturn(targetUser);
-        when(forumAccessRepository.hasAccessLevel(granterId, forumId, AccessLevel.ADMIN)).thenReturn(true);
+        stubAdminAccess(granterId, forumId, true);
         when(forumAccessRepository.findByUserIdAndForumId(userId, forumId)).thenReturn(Optional.empty());
         when(forumAccessRepository.save(any(ForumAccess.class))).thenReturn(testAccess);
 
@@ -576,7 +598,7 @@ public class ForumServiceTest {
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testForum));
         when(userService.getUserById(userId)).thenReturn(User.builder().id(userId).build());
-        when(forumAccessRepository.hasAccessLevel(granterId, forumId, AccessLevel.ADMIN)).thenReturn(false);
+        stubAdminAccess(granterId, forumId, false);
 
         // Act & Assert
         assertThrows(AccessDeniedException.class, () -> {
@@ -599,7 +621,7 @@ public class ForumServiceTest {
                 .build();
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testForum));
-        when(forumAccessRepository.hasAccessLevel(revokerId, forumId, AccessLevel.ADMIN)).thenReturn(true);
+        stubAdminAccess(revokerId, forumId, true);
         when(forumAccessRepository.findByUserIdAndForumId(userId, forumId)).thenReturn(Optional.of(accessToRevoke));
         doNothing().when(forumAccessRepository).delete(accessToRevoke);
 
@@ -626,7 +648,7 @@ public class ForumServiceTest {
         List<ForumAccess> forumAccesses = Collections.singletonList(accessToRevoke);
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testForum));
-        when(forumAccessRepository.hasAccessLevel(revokerId, forumId, AccessLevel.ADMIN)).thenReturn(true);
+        stubAdminAccess(revokerId, forumId, true);
         when(forumAccessRepository.findByUserIdAndForumId(userId, forumId)).thenReturn(Optional.of(accessToRevoke));
         when(forumAccessRepository.findByForumId(forumId)).thenReturn(forumAccesses);
 
@@ -652,7 +674,7 @@ public class ForumServiceTest {
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testForum));
         when(userService.getUserById(userId)).thenReturn(User.builder().id(userId).build());
-        when(forumAccessRepository.hasAccessLevel(updaterId, forumId, AccessLevel.ADMIN)).thenReturn(true);
+        stubAdminAccess(updaterId, forumId, true);
         when(forumAccessRepository.findByUserIdAndForumId(userId, forumId)).thenReturn(Optional.of(existingAccess));
         when(forumAccessRepository.save(any(ForumAccess.class))).thenReturn(existingAccess);
 
@@ -681,7 +703,7 @@ public class ForumServiceTest {
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testForum));
         when(userService.getUserById(userId)).thenReturn(testUser);
-        when(forumAccessRepository.hasAccessLevel(updaterId, forumId, AccessLevel.ADMIN)).thenReturn(true);
+        stubAdminAccess(updaterId, forumId, true);
         when(forumAccessRepository.findByUserIdAndForumId(userId, forumId)).thenReturn(Optional.of(existingAccess));
         when(forumAccessRepository.findByForumId(forumId)).thenReturn(forumAccesses);
 
@@ -702,7 +724,7 @@ public class ForumServiceTest {
 
         when(forumRepository.findById(forumId)).thenReturn(Optional.of(testForum));
         when(userService.getUserById(userId)).thenReturn(User.builder().id(userId).build());
-        when(forumAccessRepository.hasAccessLevel(updaterId, forumId, AccessLevel.ADMIN)).thenReturn(false);
+        stubAdminAccess(updaterId, forumId, false);
 
         // Act & Assert
         assertThrows(AccessDeniedException.class, () -> {

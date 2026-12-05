@@ -264,6 +264,8 @@ public class CommentServiceImpl implements CommentService {
             throw new BadRequestException("File cannot be empty");
         }
 
+        com.example.forum.util.UploadValidator.validateFilename(file.getOriginalFilename());
+
         try {
             // Generate a unique filename
             String originalFilename = StringUtils.cleanPath(file.getOriginalFilename());

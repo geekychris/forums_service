@@ -1,0 +1,5 @@
+stack: spring-boot-postgres
+commands:
+  verify: mvn -B verify
+environment:
+  env: {SPRING_DATASOURCE_PASSWORD: ""}

@@ -14,6 +14,7 @@ import com.example.forum.repository.PostRepository;
 import com.example.forum.service.impl.PostServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -65,7 +66,10 @@ public class PostServiceTest {
     private MultipartFile testFile;
 
     @BeforeEach
-    void setUp() {
+    void setUp(@TempDir java.nio.file.Path tempDir) {
+        // @Value-injected in production; not populated under plain Mockito
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                postService, "contentStoragePath", tempDir.toString());
         // Set up test data
         testUser = User.builder()
                 .id(1L)
@@ -372,7 +376,8 @@ public class PostServiceTest {
         ContentType contentType = ContentType.IMAGE;
         boolean storeInDb = false;
 
-        when(postService.getPostById(postId, userId)).thenReturn(testPost);
+        when(postRepository.findById(postId)).thenReturn(Optional.of(testPost));
+        when(forumService.hasForumAccess(testPost.getForum().getId(), userId, AccessLevel.READ)).thenReturn(true);
         when(contentRepository.save(any(Content.class))).thenAnswer(invocation -> {
             Content savedContent = invocation.getArgument(0);
             savedContent.setId(10L);
@@ -397,7 +402,8 @@ public class PostServiceTest {
         Long userId = 1L;
         List<Content> contents = Collections.singletonList(testContent);
 
-        when(postService.getPostById(postId, userId)).thenReturn(testPost);
+        when(postRepository.findById(postId)).thenReturn(Optional.of(testPost));
+        when(forumService.hasForumAccess(testPost.getForum().getId(), userId, AccessLevel.READ)).thenReturn(true);
         when(contentRepository.findByPostId(postId)).thenReturn(contents);
 
         // Act

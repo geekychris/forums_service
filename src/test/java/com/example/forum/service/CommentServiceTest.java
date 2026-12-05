@@ -15,6 +15,7 @@ import com.example.forum.repository.ContentRepository;
 import com.example.forum.service.impl.CommentServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -70,7 +71,10 @@ public class CommentServiceTest {
     private MultipartFile testFile;
 
     @BeforeEach
-    void setUp() {
+    void setUp(@TempDir java.nio.file.Path tempDir) {
+        // @Value-injected in production; not populated under plain Mockito
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                commentService, "contentStoragePath", tempDir.toString());
         // Set up test data
         testUser = User.builder()
                 .id(1L)
@@ -148,6 +152,9 @@ public class CommentServiceTest {
                 "image/jpeg",
                 "test image content".getBytes()
         );
+
+        // getCommentById requires READ access; tests that exercise a denial override this stub
+        when(forumService.hasForumAccess(anyLong(), anyLong(), eq(AccessLevel.READ))).thenReturn(true);
     }
 
     // Create Comment Tests
@@ -486,7 +493,8 @@ public class CommentServiceTest {
         ContentType contentType = ContentType.IMAGE;
         boolean storeInDb = false;
 
-        when(commentService.getCommentById(commentId, userId)).thenReturn(testComment);
+        when(commentRepository.findById(commentId)).thenReturn(Optional.of(testComment));
+        when(forumService.hasForumAccess(testPost.getForum().getId(), userId, AccessLevel.READ)).thenReturn(true);
         when(contentRepository.save(any(Content.class))).thenAnswer(invocation -> {
             Content savedContent = invocation.getArgument(0);
             savedContent.setId(10L);
@@ -511,7 +519,8 @@ public class CommentServiceTest {
         Long userId = 1L;
         List<Content> contents = Collections.singletonList(testContent);
 
-        when(commentService.getCommentById(commentId, userId)).thenReturn(testComment);
+        when(commentRepository.findById(commentId)).thenReturn(Optional.of(testComment));
+        when(forumService.hasForumAccess(testPost.getForum().getId(), userId, AccessLevel.READ)).thenReturn(true);
         when(contentRepository.findByCommentId(commentId)).thenReturn(contents);
 
         // Act
@@ -586,7 +595,8 @@ public class CommentServiceTest {
         List<Comment> replies = Collections.singletonList(testReply);
         Page<Comment> page = new PageImpl<>(replies);
 
-        when(commentService.getCommentById(commentId, userId)).thenReturn(testComment);
+        when(commentRepository.findById(commentId)).thenReturn(Optional.of(testComment));
+        when(forumService.hasForumAccess(testPost.getForum().getId(), userId, AccessLevel.READ)).thenReturn(true);
         when(commentRepository.findByParentCommentId(commentId, pageable)).thenReturn(page);
 
         // Act

@@ -47,6 +47,10 @@ class VulnerableDependencyVersionTest {
             {"com.fasterxml.jackson.core.JsonParser", "jackson-core", "2.18.11"},
             {"ch.qos.logback.core.Appender", "logback-core", "1.5.34"},
             {"org.postgresql.Driver", "postgresql", "42.7.11"},
+            // FORUMS-6: aligned with Spring Boot 3.3 / graphql-java 22
+            {"org.springdoc.core.configuration.SpringDocConfiguration", "springdoc-openapi-starter-common", "2.6.0"},
+            {"graphql.scalars.ExtendedScalars", "graphql-java-extended-scalars", "22.0"},
+            {"graphql.GraphQL", "graphql-java", "22.0"},
         };
         List<String> stale = new ArrayList<>();
         for (String[] c : checks) {

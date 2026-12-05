@@ -53,6 +53,11 @@ spec:
             secretKeyRef:
               name: forum-app-secrets
               key: spring.datasource.password
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: forum-app-secrets
+              key: jwt.secret
         - name: SPRING_JPA_HIBERNATE_DDL_AUTO
           valueFrom:
             configMapKeyRef:

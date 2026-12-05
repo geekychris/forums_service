@@ -66,18 +66,3 @@ spec:
       - name: mysql-data
         persistentVolumeClaim:
           claimName: mysql-data-pvc
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: mysql-secrets
-type: Opaque
-data:
-  # These are base64 encoded values - replace with your actual encoded values
-  # echo -n "rootpassword" | base64
-  root-password: cm9vdHBhc3N3b3Jk
-  # echo -n "forumuser" | base64
-  username: Zm9ydW11c2Vy
-  # echo -n "forumpass" | base64
-  password: Zm9ydW1wYXNz
-
